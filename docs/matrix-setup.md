@@ -104,8 +104,10 @@ On first start, mops logs in with the password and saves credentials to `~/.mops
 |---|---|
 | `allowed_rooms: []` | Bot operates in all rooms it's invited to |
 | `allowed_rooms: ["!abc:server"]` | Bot only operates in listed rooms |
-| `allowed_users: ["@you:server"]` | Only listed users can talk to the bot |
+| `allowed_users: ["@you:server"]` | Only listed users can talk to the bot (except in listed rooms when `group_mention_only` is on, see below) |
 | `group_mention_only: true` | In multi-user rooms, bot requires @mention or reply |
+
+**Note:** with `group_mention_only: true` and `allowed_rooms` set, every member of a listed room who mentions or replies to the bot can run agents, so list only rooms where every member is trusted. With `allowed_rooms` empty, group messages are accepted only from `allowed_users`.
 
 When invited to an unauthorized room, the bot auto-rejects and leaves.
 

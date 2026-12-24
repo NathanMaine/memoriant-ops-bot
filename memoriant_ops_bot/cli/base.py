@@ -181,6 +181,9 @@ def docker_wrap(
         ]
         if config.topic_id:
             env_flags += ["-e", f"MOPS_TOPIC_ID={config.topic_id}"]
+        api_token = os.environ.get("MOPS_INTERAGENT_TOKEN")
+        if api_token:
+            env_flags += ["-e", f"MOPS_INTERAGENT_TOKEN={api_token}"]
         if extra_env:
             for key, value in extra_env.items():
                 env_flags += ["-e", f"{key}={value}"]

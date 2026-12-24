@@ -44,7 +44,7 @@ Notes:
 - Telegram groups: both `allowed_group_ids` and `allowed_user_ids` must allow the message.
 - `group_mention_only` behavior differs by transport:
   - Telegram: mention/reply gating only (no auth bypass)
-  - Matrix non-DM rooms: user allowlist check is bypassed; room allowlist + mention/reply are used as the gate
+  - Matrix non-DM rooms: the user allowlist is bypassed only when `allowed_rooms` is set (room allowlist + mention/reply are the gate); with no room list, the user allowlist applies
 
 ## 3) Session identity model
 

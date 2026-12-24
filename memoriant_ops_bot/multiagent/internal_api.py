@@ -12,13 +12,18 @@ The server also starts in **task-only mode** (no multi-agent bus) when
 
 from __future__ import annotations
 
+import hmac
 import logging
+import os
+import secrets
 from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 from aiohttp import web
 
 if TYPE_CHECKING:
+    from aiohttp.typedefs import Handler
+
     from memoriant_ops_bot.multiagent.bus import InterAgentBus
     from memoriant_ops_bot.multiagent.health import AgentHealth
     from memoriant_ops_bot.tasks.hub import TaskHub
@@ -26,6 +31,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _DEFAULT_PORT = 8799
+_TOKEN_ENV = "MOPS_INTERAGENT_TOKEN"  # noqa: S105  # variable name, not a secret
+_HEALTH_PATH = "/interagent/health"
 _BIND_ALL_HOST = ".".join(["0"] * 4)
 
 
@@ -34,7 +41,10 @@ class InternalAgentAPI:
 
     Binds to ``127.0.0.1`` by default.  When *docker_mode* is ``True`` it
     binds to ``0.0.0.0`` so that CLI processes running inside a Docker
-    container can reach the API via ``host.docker.internal``.
+    container can reach the API via ``host.docker.internal``.  Because that
+    exposes the port to the network, Docker mode requires a bearer token on
+    every route except health.  The token is published in the process
+    environment so agent subprocesses inherit it.
 
     The *bus* parameter is optional: when ``None`` only task endpoints are
     registered (task-only mode for single-agent setups).
@@ -53,6 +63,10 @@ class InternalAgentAPI:
         self._health_ref: dict[str, AgentHealth] | None = None
         self._task_hub: TaskHub | None = None
         self._app = web.Application()
+        if docker_mode:
+            self._token = os.environ.get(_TOKEN_ENV) or secrets.token_urlsafe(32)
+            os.environ[_TOKEN_ENV] = self._token
+            self._app.middlewares.append(self._require_token)
 
         # Inter-agent routes (only when bus is available)
         if bus is not None:
@@ -70,6 +84,16 @@ class InternalAgentAPI:
         self._app.router.add_post("/tasks/delete", self._handle_task_delete)
 
         self._runner: web.AppRunner | None = None
+
+    @web.middleware
+    async def _require_token(self, request: web.Request, handler: Handler) -> web.StreamResponse:
+        """Reject callers that do not present the per-process token."""
+        supplied = request.headers.get("Authorization", "").encode()
+        expected = f"Bearer {self._token}".encode()
+        if request.path != _HEALTH_PATH and not hmac.compare_digest(supplied, expected):
+            logger.warning("Internal API: rejected unauthenticated %s", request.path)
+            return web.json_response({"success": False, "error": "unauthorized"}, status=401)
+        return await handler(request)
 
     def set_health_ref(self, health: dict[str, AgentHealth]) -> None:
         """Set reference to supervisor health dict for the /health endpoint."""

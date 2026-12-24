@@ -715,15 +715,18 @@ class MatrixBot:
         """Check if the sender/room is authorized.
 
         In group rooms with ``group_mention_only``, the user check is
-        bypassed — the @mention itself acts as the access gate (matching
-        Telegram behaviour).
+        bypassed only if ``allowed_rooms`` is set: the listed room and the
+        @mention are then the gates. With no room list anyone can invite the
+        bot, so the sender must be in ``allowed_users``.
+        Telegram does not bypass the user check.
         """
         mx = self._config.matrix
         room_ok = not mx.allowed_rooms or room.room_id in self._allowed_rooms_set
 
-        # In group rooms with group_mention_only, skip user check
         if self._config.group_mention_only and not self._is_dm_room(room):
-            return room_ok
+            if mx.allowed_rooms:
+                return room_ok
+            return event.sender in mx.allowed_users
 
         user_ok = not mx.allowed_users or event.sender in mx.allowed_users
         return room_ok and user_ok
@@ -894,6 +897,12 @@ class MatrixBot:
             return  # Ignore own reactions
 
         room_id = room.room_id
+        # A reaction carries no @mention, so both allowlists always apply.
+        mx = self._config.matrix
+        if (mx.allowed_rooms and room_id not in self._allowed_rooms_set) or (
+            mx.allowed_users and event.sender not in mx.allowed_users
+        ):
+            return
         cb = self._button_tracker.match_reaction(room_id, event.reacts_to, event.key)
         if cb is None:
             return

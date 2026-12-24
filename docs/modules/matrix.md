@@ -61,7 +61,7 @@ Matrix lacks inline keyboards. Workaround:
 - **Room-level**: `allowed_rooms` filter (empty = all rooms)
 - **User-level**: `allowed_users` filter (empty = all users)
 - **Group mention-only**: in multi-user rooms, bot responds only to @mentions or replies to its own messages
-- **Important nuance**: when `group_mention_only=true` in non-DM rooms, `allowed_users` is bypassed and room allowlist + mention/reply become the effective gate
+- **Important nuance**: when `group_mention_only=true` in non-DM rooms and `allowed_rooms` is set, `allowed_users` is bypassed and room allowlist + mention/reply become the effective gate; with `allowed_rooms` empty, `allowed_users` still applies
 - Auto-join allowed rooms on invite; reject + leave unauthorized rooms
 
 ## Command routing

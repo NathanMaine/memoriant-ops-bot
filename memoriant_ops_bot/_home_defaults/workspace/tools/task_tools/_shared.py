@@ -37,13 +37,19 @@ def get_api_url(path: str) -> str:
     return f"http://{host}:{port}{path}"
 
 
+def auth_headers() -> dict[str, str]:
+    """Bearer header for the internal API (set by the framework in Docker mode)."""
+    token = os.environ.get("MOPS_INTERAGENT_TOKEN")
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
 def post_json(url: str, body: dict[str, object], *, timeout: int = 300) -> dict[str, object]:
     """POST JSON to internal API, return parsed response."""
     payload = json.dumps(body).encode()
     req = urllib.request.Request(
         url,
         data=payload,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **auth_headers()},
         method="POST",
     )
     try:
@@ -60,7 +66,7 @@ def post_json(url: str, body: dict[str, object], *, timeout: int = 300) -> dict[
 
 def get_json(url: str, *, timeout: int = 10) -> dict[str, object]:
     """GET JSON from internal API, return parsed response."""
-    req = urllib.request.Request(url, method="GET")
+    req = urllib.request.Request(url, headers=auth_headers(), method="GET")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode())  # type: ignore[no-any-return]

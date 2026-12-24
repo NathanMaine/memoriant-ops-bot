@@ -51,10 +51,15 @@ def main() -> None:
         body["new_session"] = True
     payload = json.dumps(body).encode()
 
+    headers = {"Content-Type": "application/json"}
+    token = os.environ.get("MOPS_INTERAGENT_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
     req = urllib.request.Request(
         url,
         data=payload,
-        headers={"Content-Type": "application/json"},
+        headers=headers,
         method="POST",
     )
 
