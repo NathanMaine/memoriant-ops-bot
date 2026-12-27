@@ -55,6 +55,34 @@ Run Claude Code, OpenAI Codex CLI, or Google Gemini CLI from Telegram or Matrix.
 
 ---
 
+<!-- current-status:start -->
+## Current status
+
+Last update applied: 2026-12-27.
+
+**Changed in this update**
+
+- Voice notes are transcribed locally by default; OpenAI is used only if you select it.
+- The README shows how to point Claude Code at a local model server.
+- An upgrade replaces an unedited older copy of the voice tool.
+- Updated `.gitignore`.
+
+**Checked**
+
+- On macOS: 3463 tests pass.
+- Claude Code answered through Ollama with `CLAUDE_CODE_SIMPLE=1`.
+
+**Known issues**
+
+- Out of the box, the bot still uses cloud model vendors.
+- Voice notes need `openai-whisper` installed; the whisper.cpp path fails on Telegram audio.
+
+**Not checked**
+
+- Live use with Telegram or Matrix, and LM Studio or vLLM.
+- The translated READMEs were not updated.
+<!-- current-status:end -->
+
 ## Quick Start
 
 **Step 1: Install Python** (skip if you already have Python 3.11+)
