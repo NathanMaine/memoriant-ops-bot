@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Voice notes are transcribed locally by default. The OpenAI Whisper API is used only when `MOPS_TRANSCRIBE_PROVIDER=openai` is set; before, it was tried first whenever `OPENAI_API_KEY` was present. Existing installs keep their copy of `transcribe_audio.py` until it is deleted.
+- Voice notes are transcribed locally by default. The OpenAI Whisper API is used only when `MOPS_TRANSCRIBE_PROVIDER=openai` is set; before, it was tried first whenever `OPENAI_API_KEY` was present. Local transcription needs the `openai-whisper` package. Unedited copies of the old `transcribe_audio.py` in existing workspaces are replaced on start; edited copies are left alone.
 
 ### Added
 

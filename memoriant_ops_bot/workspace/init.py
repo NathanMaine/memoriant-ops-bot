@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import shutil
@@ -43,6 +44,16 @@ _SKIP_FILES = frozenset(
         "RULES.md",  # Static templates also handled by RulesSelector
     }
 )
+
+# Seeded (Zone 3) files whose old stock version is replaced on start, so existing
+# installs get a changed default. A copy the user edited does not match.
+# Keys are relative to the home_defaults root; values are SHA-256 of the old file.
+_SUPERSEDED_STOCK = {
+    # sent voice notes to OpenAI whenever OPENAI_API_KEY was set
+    "workspace/tools/media_tools/transcribe_audio.py": (
+        "003e7115db8949bbeb4486c7185300e6d310351de823523f0fc19e16c1436514"
+    ),
+}
 
 _SKIP_DIRS = frozenset({".venv", ".git", ".mypy_cache", "__pycache__", "node_modules"})
 
@@ -110,6 +121,15 @@ def _handle_zone2_file(entry: Path, target: Path, dst: Path) -> None:
             logger.debug("Zone 2 copy: %s", mirror_target)
 
 
+def _is_superseded_stock(target: Path, relative: Path) -> bool:
+    """Check if *target* is an unedited copy of a stock file we have replaced."""
+    expected = _SUPERSEDED_STOCK.get(relative.as_posix())
+    if expected is None or not target.is_file():
+        return False
+    content = target.read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(content).hexdigest() == expected
+
+
 def _handle_regular_file(entry: Path, target: Path, src: Path, root_src: Path) -> None:
     """Handle regular file with Zone 2 .py or Zone 3 logic."""
     if _is_zone2_py_file(entry, src, root_src):
@@ -120,6 +140,9 @@ def _handle_regular_file(entry: Path, target: Path, src: Path, root_src: Path) -
         # Zone 3: seed only (user-owned, never overwritten)
         shutil.copy2(entry, target)
         logger.debug("Zone 3 seed: %s", target)
+    elif _is_superseded_stock(target, src.relative_to(root_src) / entry.name):
+        _copy_with_symlink_check(entry, target)
+        logger.info("Replaced the old stock copy of %s", target)
     else:
         logger.debug("Zone 3 skip: %s (exists)", target)
 

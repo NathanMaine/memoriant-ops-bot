@@ -148,6 +148,7 @@ MOPS does not call a model itself. It runs a CLI, so you point the CLI at your o
   "env": {
     "ANTHROPIC_BASE_URL": "http://localhost:11434",
     "ANTHROPIC_AUTH_TOKEN": "local",
+    "ANTHROPIC_API_KEY": "",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "your-model",
     "ANTHROPIC_DEFAULT_SONNET_MODEL": "your-model",
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "your-model",
@@ -159,7 +160,8 @@ MOPS does not call a model itself. It runs a CLI, so you point the CLI at your o
 - Claude Code reads this file on every run, so chat, cron and webhook runs all follow it. Do not use `~/.mops/.env` for these settings: cron and webhook runs do not read it and would go to the cloud.
 - It applies to every Claude Code session of that user, not only MOPS.
 - Keep the `/model` names (`opus`, `sonnet`, `haiku`); the three variables map them to your model.
-- Keep `ANTHROPIC_AUTH_TOKEN` set, to any non-empty value for a server without authentication. It stops Claude Code from sending your cloud login to that server.
+- Keep `ANTHROPIC_AUTH_TOKEN` set (any non-empty value for a server without authentication) so your cloud login is not sent to the server, and keep `ANTHROPIC_API_KEY` empty: without that line, an API key you have exported is sent to the server too.
+- If you use an HTTP proxy, add the server to `NO_PROXY`, or requests to it go through the proxy.
 - The base URL has no `/v1` here.
 
 | Server | Base URL | Status |
@@ -176,7 +178,7 @@ MOPS does not call a model itself. It runs a CLI, so you point the CLI at your o
 
 **Codex CLI** can be pointed at local servers in its own `~/.codex/config.toml`. This is not tested with MOPS, and MOPS checks cron and webhook model names against the list Codex reports, so a local model name may be rejected. **Gemini CLI** has no local option: choosing Gemini sends your messages to Google.
 
-**Voice notes** are transcribed on this machine (`openai-whisper` or `whisper.cpp`). The OpenAI API is used only if you set `MOPS_TRANSCRIBE_PROVIDER=openai`. Upgrading an existing install does not replace the old tool: delete `~/.mops/workspace/tools/media_tools/transcribe_audio.py` and restart MOPS to get the new one.
+**Voice notes** are transcribed on this machine and need the `openai-whisper` package (`pip install openai-whisper`, plus ffmpeg) where MOPS runs; without it they are not transcribed. `whisper-cli` (whisper.cpp) is tried too, but the tool gives it no model path and it cannot read Telegram's voice format, so do not rely on it. The Docker "Faster Whisper" extra is not used by this tool. The OpenAI API is used only if you set `MOPS_TRANSCRIBE_PROVIDER=openai`. On upgrade, an unedited copy of the old tool is replaced at start. If you edited yours, it is left alone: update it by hand, in the main workspace and in each `~/.mops/agents/<name>/workspace`.
 
 ---
 

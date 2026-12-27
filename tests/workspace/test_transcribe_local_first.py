@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import sys
@@ -9,6 +10,9 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
+
+from memoriant_ops_bot.workspace import init
+from memoriant_ops_bot.workspace.paths import MopsPaths
 
 _TOOL = (
     Path(__file__).resolve().parents[2]
@@ -74,3 +78,38 @@ def test_cloud_is_used_only_when_selected(tool, monkeypatch) -> None:
     calls = _install(tool, monkeypatch, local_ok=True)
     tool.main()
     assert calls == ["openai"]
+
+
+def _seeded(tmp_path: Path, content: bytes) -> Path:
+    home = tmp_path / "home"
+    target = home / "workspace/tools/media_tools/transcribe_audio.py"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(content)
+    return target
+
+
+def _sync(tmp_path: Path) -> None:
+    paths = MopsPaths(
+        mops_home=tmp_path / "home",
+        home_defaults=_TOOL.parents[3],
+        framework_root=tmp_path / "framework",
+    )
+    init._sync_home_defaults(paths)
+
+
+def test_upgrade_replaces_an_unedited_old_tool(tmp_path: Path, monkeypatch) -> None:
+    old = b"# the tool as previously shipped\n"
+    monkeypatch.setitem(
+        init._SUPERSEDED_STOCK,
+        "workspace/tools/media_tools/transcribe_audio.py",
+        hashlib.sha256(old).hexdigest(),
+    )
+    target = _seeded(tmp_path, old.replace(b"\n", b"\r\n"))  # also with Windows line ends
+    _sync(tmp_path)
+    assert target.read_bytes() == _TOOL.read_bytes()
+
+
+def test_upgrade_keeps_a_tool_the_user_edited(tmp_path: Path) -> None:
+    target = _seeded(tmp_path, b"# my own version\n")
+    _sync(tmp_path)
+    assert target.read_bytes() == b"# my own version\n"
