@@ -137,6 +137,49 @@ All state lives in `~/.mops/` as plain JSON and Markdown. No database, no extern
 
 ---
 
+## Use your own local AI
+
+MOPS does not call a model itself. It runs a CLI, so you point the CLI at your own server. Out of the box, Claude Code, Codex and Gemini CLI each use their vendor's cloud.
+
+**Claude Code** accepts any server that speaks the Anthropic Messages API. Put this in `~/.claude/settings.json` on the machine that runs MOPS:
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://localhost:11434",
+    "ANTHROPIC_AUTH_TOKEN": "local",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "your-model",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "your-model",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "your-model",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  }
+}
+```
+
+- Claude Code reads this file on every run, so chat, cron and webhook runs all follow it. Do not use `~/.mops/.env` for these settings: cron and webhook runs do not read it and would go to the cloud.
+- It applies to every Claude Code session of that user, not only MOPS.
+- Keep the `/model` names (`opus`, `sonnet`, `haiku`); the three variables map them to your model.
+- Keep `ANTHROPIC_AUTH_TOKEN` set, to any non-empty value for a server without authentication. It stops Claude Code from sending your cloud login to that server.
+- The base URL has no `/v1` here.
+
+| Server | Base URL | Status |
+|---|---|---|
+| Ollama 0.14 or later | `http://localhost:11434` | Tested with 0.20.0 |
+| LM Studio | `http://localhost:1234` | Needs a release with the Anthropic-compatible endpoint. Not tested here |
+| vLLM | `http://localhost:8000` | Needs a release with `/v1/messages`. Not tested here |
+
+**Another machine on your network:** use `http://<ai-server-ip>:11434`. Ollama listens only on its own machine unless you set `OLLAMA_HOST=0.0.0.0` on that server. These servers have no authentication, so expose them on trusted networks only.
+
+**Choosing a model:** pick one that supports tool calling, and give it a large context (on the Ollama server, `OLLAMA_CONTEXT_LENGTH=65536`), because Claude Code sends a long prompt. Small models do poorly as agents. `llama3.1:8b` returns empty replies through Claude Code 2.1.358: Claude Code sends a system message after your message, and that model answers nothing. Setting `"CLAUDE_CODE_SIMPLE": "1"` works around it for a quick connection test, but also stops Claude Code from loading the workspace rule files MOPS relies on.
+
+**If the server is down,** Claude Code retries for several minutes and then reports `API Error: Connection refused`. That message does not name the server, so check that it is running and that `ANTHROPIC_BASE_URL` is correct. It does not switch to the cloud.
+
+**Codex CLI** can be pointed at local servers in its own `~/.codex/config.toml`. This is not tested with MOPS, and MOPS checks cron and webhook model names against the list Codex reports, so a local model name may be rejected. **Gemini CLI** has no local option: choosing Gemini sends your messages to Google.
+
+**Voice notes** are transcribed on this machine (`openai-whisper` or `whisper.cpp`). The OpenAI API is used only if you set `MOPS_TRANSCRIBE_PROVIDER=openai`. Upgrading an existing install does not replace the old tool: delete `~/.mops/workspace/tools/media_tools/transcribe_audio.py` and restart MOPS to get the new one.
+
+---
+
 ## Chat Modes
 
 MOPS gives you five levels of interaction. Start simple, scale up as needed.

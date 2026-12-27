@@ -27,7 +27,7 @@ python3 tools/media_tools/process_video.py --file /absolute/path/to/video.mp4
 - always available: `file_info.py`, `list_files.py`
 - PDF parsing: `pypdf`
 - YAML listing: `pyyaml`
-- audio transcription: OpenAI API key or local Whisper variants
+- audio transcription: local Whisper variants; the OpenAI API only if `MOPS_TRANSCRIBE_PROVIDER=openai` is set
 - video processing: `ffmpeg`
 
 ## Response UX

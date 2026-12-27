@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Transcribe audio/voice files to text.
 
-Strategies (tried in order):
-1. OpenAI Whisper API (requires OPENAI_API_KEY)
-2. Local `whisper` CLI (Python whisper package)
-3. Local `whisper-cli` (whisper.cpp)
+Audio stays on this machine by default. Strategies (tried in order):
+1. Local `whisper` CLI (Python whisper package)
+2. Local `whisper-cli` (whisper.cpp)
+
+The OpenAI Whisper API sends the audio to OpenAI, so it is used only when you
+select it: set MOPS_TRANSCRIBE_PROVIDER=openai (and OPENAI_API_KEY).
 
 Usage:
     python tools/media_tools/transcribe_audio.py --file /path/to/audio.ogg
@@ -128,7 +130,9 @@ def main() -> None:
         print(json.dumps({"error": f"File not found: {path}"}))
         sys.exit(1)
 
-    strategies = [_transcribe_openai, _transcribe_local_whisper, _transcribe_whisper_cpp]
+    strategies = [_transcribe_local_whisper, _transcribe_whisper_cpp]
+    if os.environ.get("MOPS_TRANSCRIBE_PROVIDER", "").strip().lower() == "openai":
+        strategies.insert(0, _transcribe_openai)
     errors: list[str] = []
 
     for strategy in strategies:
@@ -141,8 +145,8 @@ def main() -> None:
     print(json.dumps({
         "error": "All transcription methods failed",
         "details": errors,
-        "hint": "Install openai (pip install openai) and set OPENAI_API_KEY, "
-        "or install whisper locally (pip install openai-whisper)",
+        "hint": "Install whisper locally (pip install openai-whisper). To send audio to "
+        "OpenAI instead, set MOPS_TRANSCRIBE_PROVIDER=openai and OPENAI_API_KEY.",
     }, ensure_ascii=False, indent=2))
     sys.exit(1)
 

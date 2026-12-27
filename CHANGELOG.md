@@ -4,6 +4,16 @@ All notable changes to MOPS are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Voice notes are transcribed locally by default. The OpenAI Whisper API is used only when `MOPS_TRANSCRIBE_PROVIDER=openai` is set; before, it was tried first whenever `OPENAI_API_KEY` was present. Existing installs keep their copy of `transcribe_audio.py` until it is deleted.
+
+### Added
+
+- README section on running Claude Code under MOPS against your own local model server.
+
 ## [0.15.0] — 2026-03-12
 
 ### Initial Public Release
