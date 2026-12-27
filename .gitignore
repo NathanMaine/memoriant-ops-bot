@@ -47,6 +47,7 @@ desktop.ini
 # Environment & secrets
 .env
 .env.*
+!.env.example
 
 # Runtime
 *.pid
